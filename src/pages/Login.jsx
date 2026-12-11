@@ -3,11 +3,20 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import Field from "../components/Field.jsx";
 import GoogleSignIn from "../components/GoogleSignIn.jsx";
+import { validateLogin } from "../services/validation.js";
 export default function Login() {
   const [form, setForm] = useState({ correo: "", password: "" });
   const [error, setError] = useState("");
   const { signIn, signInDemo, db, online } = useShop();
   const [busy, setBusy] = useState(false);
+  // Validación en tiempo real (pauta Eval. 1): se muestra al tocar cada campo.
+  const [touched, setTouched] = useState({});
+  const errores = validateLogin(form, { remote: online === true });
+  const errorDe = (campo) => (touched[campo] ? errores[campo] : undefined);
+  const cambiar = (k, v) => {
+    setForm({ ...form, [k]: v });
+    setTouched({ ...touched, [k]: true });
+  };
   const navigate = useNavigate();
   const location = useLocation();
   function enterDemo(userId) {
@@ -24,6 +33,8 @@ export default function Login() {
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
+    setTouched({ correo: true, password: true });
+    if (Object.keys(errores).length) return;
     setBusy(true);
     setError("");
     try {
@@ -46,22 +57,26 @@ export default function Login() {
           {error}
         </p>
       )}
-      <form onSubmit={submit}>
+      <form noValidate onSubmit={submit}>
         <Field
           label="Correo electrónico"
           name="correo"
           type="email"
           value={form.correo}
-          onChange={(k, v) => setForm({ ...form, [k]: v })}
+          onChange={cambiar}
+          error={errorDe("correo")}
           required
+          maxLength="100"
           autoComplete="username"
+          placeholder="nombre@duoc.cl"
         />
         <Field
           label="Contraseña"
           name="password"
           type="password"
           value={form.password}
-          onChange={(k, v) => setForm({ ...form, [k]: v })}
+          onChange={cambiar}
+          error={errorDe("password")}
           required
           autoComplete="current-password"
         />

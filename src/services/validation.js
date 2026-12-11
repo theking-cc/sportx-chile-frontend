@@ -35,6 +35,47 @@ export function validarRunChileno(runCompleto) {
   return dv === dvEsperado;
 }
 
+// 3. Formulario de contacto (pauta Evaluación 1)
+//    Nombre: requerido, máx. 100 · Correo: requerido, máx. 100, dominios permitidos
+//    Comentario: requerido, máx. 500
+export const MAX_COMENTARIO = 500;
+export function validateContact(form) {
+  const errors = {};
+  if (!form.nombre?.trim()) errors.nombre = "El nombre es obligatorio.";
+  else if (form.nombre.length > 100)
+    errors.nombre = "El nombre admite máximo 100 caracteres.";
+  if (!form.correo?.trim()) errors.correo = "El correo es obligatorio.";
+  else if (form.correo.length > 100)
+    errors.correo = "El correo admite máximo 100 caracteres.";
+  else if (!validarEmailDominio(form.correo.trim()))
+    errors.correo = "Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.";
+  if (!form.mensaje?.trim()) errors.mensaje = "Escribe tu comentario.";
+  else if (form.mensaje.length > MAX_COMENTARIO)
+    errors.mensaje = `El comentario admite máximo ${MAX_COMENTARIO} caracteres.`;
+  return errors;
+}
+
+// 4. Inicio de sesión (pauta Evaluación 1)
+//    Correo: requerido, máx. 100 · Contraseña: requerida, entre 4 y 10 caracteres.
+//    remote = true: las cuentas del servidor usan contraseñas de 8 a 72 caracteres
+//    y el personal (administrador, vendedor) puede tener correos de otros dominios.
+export function validateLogin(form, { remote = false } = {}) {
+  const errors = {};
+  const correo = (form.correo || "").trim();
+  if (!correo) errors.correo = "El correo es obligatorio.";
+  else if (correo.length > 100)
+    errors.correo = "El correo admite máximo 100 caracteres.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+    errors.correo = "Ingresa un correo válido, por ejemplo nombre@duoc.cl.";
+  else if (!remote && !validarEmailDominio(correo))
+    errors.correo = "Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.";
+  const [min, max] = remote ? [4, 72] : [4, 10];
+  if (!form.password) errors.password = "La contraseña es obligatoria.";
+  else if (form.password.length < min || form.password.length > max)
+    errors.password = `La contraseña debe tener entre ${min} y ${max} caracteres.`;
+  return errors;
+}
+
 // remote = true: reglas del backend (contraseña de 8+ caracteres y comuna por id).
 export function validateUser(
   user,
@@ -103,6 +144,14 @@ export function validateProduct(product, categorias = null) {
       Number(product[key]) < 0
     )
       errors[key] = "Ingresa un entero mayor o igual a cero.";
+  if (product.precioOferta !== "" && product.precioOferta != null) {
+    const oferta = Number(product.precioOferta);
+    if (!Number.isInteger(oferta) || oferta < 0)
+      errors.precioOferta = "Ingresa un entero mayor o igual a cero.";
+    else if (!errors.precio && oferta >= Number(product.precio))
+      errors.precioOferta =
+        "El precio de oferta debe ser menor que el precio normal.";
+  }
   if (categorias?.length) {
     if (!categorias.some((c) => String(c.id) === String(product.categoriaId)))
       errors.categoria = "Selecciona una categoría.";

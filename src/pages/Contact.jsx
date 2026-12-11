@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Field from "../components/Field.jsx";
 import { useShop } from "../context/ShopContext.jsx";
+import { validateContact, MAX_COMENTARIO } from "../services/validation.js";
 export default function Contact() {
   const { user, sendMessage, online } = useShop();
   const [busy, setBusy] = useState(false);
@@ -11,18 +12,21 @@ export default function Contact() {
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  // Validación en tiempo real: los errores aparecen cuando el campo ya fue tocado.
+  const [touched, setTouched] = useState({});
+  const errores = validateContact(form);
+  const errorDe = (campo) => (touched[campo] ? errores[campo] : undefined);
+  const cambiar = (k, v) => {
+    setForm({ ...form, [k]: v });
+    setTouched({ ...touched, [k]: true });
+  };
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
-    if (
-      !form.nombre.trim() ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo) ||
-      !form.mensaje.trim() ||
-      form.mensaje.length > 1000
-    ) {
-      setError(
-        "Completa nombre, correo válido y mensaje de hasta 1000 caracteres.",
-      );
+    const errores = validateContact(form);
+    setTouched({ nombre: true, correo: true, mensaje: true });
+    if (Object.keys(errores).length) {
+      setError("Revisa los campos marcados.");
       setSuccess(false);
       return;
     }
@@ -32,6 +36,7 @@ export default function Contact() {
       setSuccess(true);
       setError("");
       setForm((prev) => ({ ...prev, mensaje: "" }));
+      setTouched({});
     } catch (err) {
       setError(err.message);
       setSuccess(false);
@@ -57,32 +62,49 @@ export default function Contact() {
           Tu consulta quedó registrada.
         </p>
       )}
-      <form onSubmit={submit}>
+      <form noValidate onSubmit={submit}>
         <Field
           label="Nombre"
           name="nombre"
           value={form.nombre}
-          onChange={(k, v) => setForm({ ...form, [k]: v })}
+          onChange={cambiar}
+          error={errorDe("nombre")}
           required
           maxLength="100"
+          autoComplete="name"
         />
         <Field
           label="Correo electrónico"
           name="correo"
           type="email"
           value={form.correo}
-          onChange={(k, v) => setForm({ ...form, [k]: v })}
+          onChange={cambiar}
+          error={errorDe("correo")}
           required
+          maxLength="100"
+          autoComplete="email"
+          placeholder="nombre@duoc.cl"
         />
         <Field
-          label="Mensaje"
+          label="Comentario"
           name="mensaje"
           type="textarea"
           value={form.mensaje}
-          onChange={(k, v) => setForm({ ...form, [k]: v })}
+          onChange={cambiar}
+          error={errorDe("mensaje")}
           required
-          maxLength="1000"
         />
+        <p
+          className={
+            "small text-end " +
+            (form.mensaje.length > MAX_COMENTARIO
+              ? "text-danger"
+              : "text-muted")
+          }
+          aria-live="polite"
+        >
+          {form.mensaje.length}/{MAX_COMENTARIO} caracteres
+        </p>
         <button className="btn btn-danger" disabled={busy}>
           Guardar consulta
         </button>
