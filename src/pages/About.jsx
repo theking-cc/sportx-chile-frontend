@@ -7,6 +7,28 @@ export default function About() {
         SportX Chile es una propuesta de tienda online de equipamiento deportivo
         para boxeo, fitness y entrenamiento.
       </p>
+      <section className="mt-4" aria-labelledby="video-titulo">
+        <h2 id="video-titulo" className="h4">
+          Conoce SportX en 12 segundos
+        </h2>
+        <div className="ratio ratio-16x9 rounded-4 overflow-hidden shadow-sm">
+          <video
+            controls
+            muted
+            playsInline
+            preload="metadata"
+            poster="video/sportx-presentacion.jpg"
+            aria-describedby="video-descripcion"
+          >
+            <source src="video/sportx-presentacion.mp4" type="video/mp4" />
+            Tu navegador no puede reproducir este video.
+          </video>
+        </div>
+        <p id="video-descripcion" className="text-muted small mt-2">
+          Video de presentación: categorías de la tienda, ofertas semanales y
+          pago seguro con Webpay.
+        </p>
+      </section>
       <div className="row g-4 mt-2">
         <section className="col-md-6">
           <div className="card p-4 h-100">
