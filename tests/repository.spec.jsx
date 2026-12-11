@@ -94,10 +94,11 @@ describe("Regresiones de datos y permisos", () => {
     const { database } = repo.checkout(db, user, user);
     const next = repo.saveProduct(
       database,
-      { ...database.products[0], precio: 1 },
+      { ...database.products[0], precio: 1, precioOferta: "" },
       db.users[0],
     );
-    expect(next.orders[0].items[0].precio).toBe(34990);
+    // Se pagó el precio de oferta vigente al comprar (29.990), no el nuevo precio.
+    expect(next.orders[0].items[0].precio).toBe(29990);
   });
   it("una falla de escritura no borra el almacenamiento anterior", () => {
     const db = repo.loadDatabase();

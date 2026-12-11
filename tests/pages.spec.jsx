@@ -62,7 +62,7 @@ describe("Vistas, navegación y formularios", () => {
     mount("/contacto");
     field("Nombre", "Consulta");
     field("Correo electrónico", "consulta@gmail.com");
-    field("Mensaje", "Mi consulta de prueba");
+    field("Comentario", "Mi consulta de prueba");
     fireEvent.click(screen.getByRole("button", { name: "Guardar consulta" }));
     expect(state().messages.length).toBe(1);
     fireEvent.click(screen.getByRole("link", { name: "Admin", exact: true }));
