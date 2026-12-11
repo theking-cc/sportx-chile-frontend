@@ -2,7 +2,10 @@
 // API versionada: todas las rutas cuelgan de /api/v1.
 // En desarrollo Vite redirige /api al backend (ver vite.config.js).
 // Para otro servidor define VITE_API_URL, por ejemplo: VITE_API_URL=http://localhost:8080/api/v1
-const BASE_URL = (import.meta.env?.VITE_API_URL || "/api/v1").replace(/\/$/, "");
+const BASE_URL = (import.meta.env?.VITE_API_URL || "/api/v1").replace(
+  /\/$/,
+  "",
+);
 export const AUTH_KEY = "sportx_auth";
 
 export class ApiError extends Error {
@@ -23,12 +26,22 @@ function decodeExp(token) {
     return null;
   }
 }
+// Margen para renovar el access token un poco antes de que venza.
+const MARGEN_RENOVACION_MS = 30 * 1000;
+
+function vigente(token, margen = 0) {
+  const exp = token ? decodeExp(token) : null;
+  return !!token && (!exp || exp - margen > Date.now());
+}
+
+// Sesión guardada en localStorage: { token, refreshToken, user }.
+// Sigue activa (incluso al recargar la página) mientras el access token
+// o el refresh token estén vigentes.
 export function getAuth() {
   try {
     const auth = JSON.parse(localStorage.getItem(AUTH_KEY));
     if (!auth?.token) return null;
-    const exp = decodeExp(auth.token);
-    if (exp && exp < Date.now()) {
+    if (!vigente(auth.token) && !vigente(auth.refreshToken)) {
       clearAuth();
       return null;
     }
@@ -44,6 +57,55 @@ export function clearAuth() {
   localStorage.removeItem(AUTH_KEY);
 }
 
+// Pide un access token nuevo con el refresh token (POST /auth/refresh).
+// Si varias peticiones lo necesitan a la vez, comparten una sola renovación.
+let renovacionEnCurso = null;
+export function refrescarSesion() {
+  const auth = getAuth();
+  if (!auth?.refreshToken || !vigente(auth.refreshToken)) {
+    clearAuth();
+    return Promise.resolve(null);
+  }
+  if (!renovacionEnCurso) {
+    renovacionEnCurso = fetch(BASE_URL + "/auth/refresh", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ refreshToken: auth.refreshToken }),
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          clearAuth();
+          return null;
+        }
+        const r = await response.json();
+        const nueva = {
+          token: r.token,
+          refreshToken: r.refreshToken,
+          user: auth.user,
+        };
+        setAuth(nueva);
+        return nueva;
+      })
+      .catch(() => null)
+      .finally(() => {
+        renovacionEnCurso = null;
+      });
+  }
+  return renovacionEnCurso;
+}
+
+// Devuelve un access token vigente, renovándolo si está por vencer.
+async function tokenParaPeticion() {
+  const auth = getAuth();
+  if (!auth) return null;
+  if (vigente(auth.token, MARGEN_RENOVACION_MS)) return auth.token;
+  const nueva = await refrescarSesion();
+  return nueva?.token || null;
+}
+
 // ---------- Petición genérica ----------
 const STATUS_MESSAGES = {
   401: "Tu sesión no es válida o expiró. Inicia sesión nuevamente.",
@@ -56,15 +118,26 @@ export async function request(
 ) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const token = auth ? getAuth()?.token : null;
-  if (token) headers.Authorization = "Bearer " + token;
-  let response;
-  try {
-    response = await fetch(BASE_URL + path, {
+  let token = auth ? await tokenParaPeticion() : null;
+  const enviar = () => {
+    if (token) headers.Authorization = "Bearer " + token;
+    return fetch(BASE_URL + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  };
+  let response;
+  try {
+    response = await enviar();
+    // Token rechazado: se intenta renovar la sesión una vez y se repite la petición.
+    if (response.status === 401 && token) {
+      const nueva = await refrescarSesion();
+      if (nueva?.token) {
+        token = nueva.token;
+        response = await enviar();
+      }
+    }
   } catch {
     throw new ApiError(
       "No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.",
@@ -99,6 +172,7 @@ export function toProduct(p) {
     nombre: p.nombre,
     descripcion: p.descripcion || "",
     precio: Number(p.precio),
+    precioOferta: p.precioOferta == null ? null : Number(p.precioOferta),
     stock: p.stock,
     stockCritico: p.stockCritico,
     imagen: p.imagenUrl || "",
@@ -112,6 +186,10 @@ function toProductRequest(form) {
     nombre: form.nombre.trim(),
     descripcion: form.descripcion || "",
     precio: Number(form.precio),
+    precioOferta:
+      form.precioOferta === "" || form.precioOferta == null
+        ? null
+        : Number(form.precioOferta),
     stock: Number(form.stock),
     stockCritico: Number(form.stockCritico),
     imagenUrl: form.imagen || null,
@@ -265,7 +343,7 @@ export const api = {
       auth: false,
     });
     const user = toUser(r);
-    setAuth({ token: r.token, user });
+    setAuth({ token: r.token, refreshToken: r.refreshToken, user });
     return user;
   },
   // Google: devuelve { pendiente:true, email, nombre, apellidos } o el usuario con sesión.
@@ -283,7 +361,11 @@ export const api = {
         apellidos: r.apellidos || "",
       };
     const user = toUser(r.sesion);
-    setAuth({ token: r.sesion.token, user });
+    setAuth({
+      token: r.sesion.token,
+      refreshToken: r.sesion.refreshToken,
+      user,
+    });
     return user;
   },
   async registroGoogle(credential, form) {
@@ -301,7 +383,7 @@ export const api = {
       },
     });
     const user = toUser(r);
-    setAuth({ token: r.token, user });
+    setAuth({ token: r.token, refreshToken: r.refreshToken, user });
     return user;
   },
   register(form) {
@@ -322,6 +404,11 @@ export const api = {
   },
   comunas: () => request("/comunas", { auth: false }),
   categorias: () => request("/categorias", { auth: false }),
+  async ofertas() {
+    return (await request("/productos/ofertas", { auth: false })).map(
+      toProduct,
+    );
+  },
   async productos() {
     return (await request("/productos", { auth: false })).map(toProduct);
   },
