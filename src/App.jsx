@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useShop } from "./context/ShopContext.jsx";
 import Home from "./pages/Home.jsx";
 import Catalog from "./pages/Catalog.jsx";
+import Offers from "./pages/Offers.jsx";
 import Detail from "./pages/Detail.jsx";
 import Cart from "./pages/Cart.jsx";
 import Checkout from "./pages/Checkout.jsx";
@@ -32,6 +33,7 @@ import AdminOrderDetail from "./pages/AdminOrderDetail.jsx";
 export const VIEW_ROUTES = [
   ["/", Home],
   ["/productos", Catalog],
+  ["/ofertas", Offers],
   ["/productos/:id", Detail],
   ["/carrito", Cart],
   ["/finalizar-compra", Checkout, "user"],

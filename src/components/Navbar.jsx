@@ -11,6 +11,7 @@ export default function Navbar() {
   const links = [
     ["/", "Inicio"],
     ["/productos", "Productos"],
+    ["/ofertas", "Ofertas"],
     ["/nosotros", "Nosotros"],
     ["/blogs", "Blogs"],
     ["/contacto", "Contacto"],

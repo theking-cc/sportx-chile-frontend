@@ -15,6 +15,7 @@ export default function ProductForm() {
       nombre: "",
       descripcion: "",
       precio: "",
+      precioOferta: "",
       stock: "",
       stockCritico: 0,
       categoria: "",
@@ -65,6 +66,11 @@ export default function ProductForm() {
             ["nombre", "Nombre", "text"],
             ["descripcion", "Descripción", "textarea"],
             ["precio", "Precio (CLP)", "number"],
+            [
+              "precioOferta",
+              "Precio de oferta (opcional, vacío = sin oferta)",
+              "number",
+            ],
             ["stock", "Stock", "number"],
             ["stockCritico", "Stock crítico", "number"],
             ["imagen", "URL de imagen (opcional)", "url"],
@@ -74,7 +80,7 @@ export default function ProductForm() {
               name={name}
               label={label}
               type={type}
-              value={form[name]}
+              value={form[name] ?? ""}
               error={errors[name]}
               onChange={(k, v) => setForm({ ...form, [k]: v })}
               {...(type === "number" ? { min: 0, step: 1 } : {})}

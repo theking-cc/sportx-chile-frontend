@@ -1,3 +1,23 @@
+// Regla de ofertas: un producto está en oferta si tiene un precio rebajado
+// menor que su precio normal; en ese caso el cliente paga el precio de oferta.
+export function enOferta(product) {
+  const oferta = product?.precioOferta;
+  return (
+    oferta !== null &&
+    oferta !== undefined &&
+    oferta !== "" &&
+    Number(oferta) < Number(product.precio)
+  );
+}
+export function precioVenta(product) {
+  return enOferta(product)
+    ? Number(product.precioOferta)
+    : Number(product.precio);
+}
+export function descuentoPorcentaje(product) {
+  if (!enOferta(product) || !Number(product.precio)) return 0;
+  return Math.round((1 - product.precioOferta / product.precio) * 100);
+}
 export function addItem(cart, product, quantity = 1) {
   if (!Number.isInteger(quantity) || quantity < 1)
     throw new Error("La cantidad debe ser un entero positivo.");
@@ -15,7 +35,7 @@ export function addItem(cart, product, quantity = 1) {
         {
           id: product.id,
           nombre: product.nombre,
-          precio: product.precio,
+          precio: precioVenta(product),
           imagen: product.imagen,
           cantidad: quantity,
         },

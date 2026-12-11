@@ -43,6 +43,7 @@ export const PRODUCTS = [
     nombre: "Guantes de Boxeo Pro Leather 14oz",
     categoria: "Boxeo",
     precio: 34990,
+    precioOferta: 29990,
     stock: 12,
     stockCritico: 3,
     descripcion:
@@ -56,6 +57,7 @@ export const PRODUCTS = [
     nombre: "Cuerda de Batalla Functional 12m",
     categoria: "Fitness",
     precio: 45990,
+    precioOferta: 39990,
     stock: 2,
     stockCritico: 4, // Disparará alerta visual de stock crítico
     descripcion:

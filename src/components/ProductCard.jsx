@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { money, fallbackImage } from "../data/seed.js";
+import { fallbackImage } from "../data/seed.js";
+import Price from "./Price.jsx";
 export default function ProductCard({ product }) {
   const { add } = useShop();
   return (
@@ -26,7 +27,7 @@ export default function ProductCard({ product }) {
             </Link>
           </h2>
           <p className="text-muted small">{product.descripcion}</p>
-          <p className="fw-bold mt-auto">{money(product.precio)}</p>
+          <Price product={product} className="fw-bold mt-auto" />
           <p
             className={
               product.stock <= product.stockCritico

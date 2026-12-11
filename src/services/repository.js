@@ -1,6 +1,6 @@
 import { PRODUCTS, COUPONS, REGIONS } from "../data/seed.js";
 import { read, write } from "./storage.js";
-import { addItem, total } from "./cart.js";
+import { addItem, total, precioVenta } from "./cart.js";
 import { validateUser, validateProduct } from "./validation.js";
 
 // Un único documento permite confirmar pedido, inventario y carrito en una sola escritura.
@@ -205,6 +205,10 @@ export function saveProduct(db, input, actor) {
     codigo: input.codigo.trim(),
     nombre: input.nombre.trim(),
     precio: Number(input.precio),
+    precioOferta:
+      input.precioOferta === "" || input.precioOferta == null
+        ? null
+        : Number(input.precioOferta),
     stock: Number(input.stock),
     stockCritico: Number(input.stockCritico),
     imagen: input.imagen || "",
@@ -249,7 +253,7 @@ export function checkout(db, actor, shipping, couponCode = "") {
       item.cantidad > p.stock
     )
       throw new Error("Stock insuficiente para " + item.nombre);
-    return { ...item, nombre: p.nombre, precio: p.precio };
+    return { ...item, nombre: p.nombre, precio: precioVenta(p) };
   });
   const coupon = COUPONS.find(
     (c) => c.codigo === couponCode.trim().toUpperCase(),

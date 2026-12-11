@@ -1,7 +1,8 @@
+import Price from "../components/Price.jsx";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
-import { money, fallbackImage } from "../data/seed.js";
+import { fallbackImage } from "../data/seed.js";
 export default function Detail() {
   const { id } = useParams();
   const { products, add } = useShop();
@@ -31,7 +32,7 @@ export default function Detail() {
         <p className="text-danger">{p.categoria}</p>
         <h1>{p.nombre}</h1>
         <p>{p.descripcion}</p>
-        <p className="fs-3 fw-bold">{money(p.precio)}</p>
+        <Price product={p} className="fs-3 fw-bold" />
         <p>Stock: {p.stock}</p>
         <label htmlFor="quantity" className="form-label">
           Cantidad
